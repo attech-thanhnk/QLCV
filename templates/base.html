@@ -1,0 +1,181 @@
+{% load static %}<!doctype html>
+<html lang="vi" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QLCV{% endblock %} · Công việc</title>
+  <link rel="icon" type="image/png" href="{% static 'img/logoo.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..500,0..1,0">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ ASSET_VER }}">
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% block page %}
+  <header class="gh">
+    <button class="icon-btn d-lg-none" type="button" onclick="document.body.classList.toggle('side-open')" aria-label="Menu"><span class="ms">menu</span></button>
+    <a class="gh-logo" href="{% url 'tasks:home' %}" title="{{ ORG_NAME }}">
+      <img class="gh-logo-img" src="{% static 'img/logoo.png' %}" alt="ATTECH">
+      <span class="gh-sep" aria-hidden="true"></span>
+      <span class="gh-name">QLCV</span>
+    </a>
+    {# Tìm kiếm như Gmail: tìm trong Tất cả nhiệm vụ; nút tune mở bảng tìm kiếm nâng cao #}
+    <form class="gh-search" id="searchForm" action="{% url 'tasks:list' %}" method="get" role="search">
+      <span class="ms">search</span>
+      <input name="q" id="searchQ" value="{{ search.q }}" placeholder="Tìm nhiệm vụ theo mã, nội dung, số văn bản" aria-label="Tìm nhiệm vụ" autocomplete="off">
+      <input type="hidden" name="tab" value="all">
+      {% if search.p.han %}<input type="hidden" name="han" value="{{ search.p.han }}">{% endif %}
+      <button type="button" class="icon-btn" id="advToggle" title="Tìm kiếm nâng cao" aria-expanded="false" aria-controls="advPanel"><span class="ms">tune</span></button>
+      <div class="adv" id="advPanel" hidden>
+        <div class="adv-row"><label for="advQ">Có từ khóa</label><input id="advQ" value="{{ search.q }}" placeholder="Mã, nội dung, kết quả báo cáo" autocomplete="off"></div>
+        <div class="adv-row"><label for="advSo">Số văn bản</label><input id="advSo" name="so" value="{{ search.p.so|default:'' }}" placeholder="VD: 8124/TB-QLB" autocomplete="off"></div>
+        {% if search.opts.phong %}
+        <div class="adv-row"><label for="advPhong">Đơn vị</label>
+          <select id="advPhong" name="phong"><option value="">Tất cả đơn vị</option>
+            {% for v, s, full in search.opts.phong %}<option value="{{ v }}"{% if v == search.p.phong %} selected{% endif %}>{{ full }}</option>{% endfor %}
+          </select></div>
+        {% endif %}
+        <div class="adv-row"><label for="advLd">Lãnh đạo chỉ đạo</label>
+          <select id="advLd" name="ld"><option value="">Tất cả</option>
+            {% for v, s, full in search.opts.ld %}<option value="{{ v }}"{% if v == search.p.ld %} selected{% endif %}>{{ full }}</option>{% endfor %}
+          </select></div>
+        <div class="adv-row"><label for="advTt">Trạng thái</label>
+          <select id="advTt" name="tt"><option value="">Tất cả (kể cả đã hủy)</option>
+            {% for v, s, full in search.opts.tt %}<option value="{{ v }}"{% if v == search.p.tt %} selected{% endif %}>{{ full }}</option>{% endfor %}
+          </select></div>
+        <div class="adv-row"><label for="advHxTu">Hạn xử lý</label>
+          <div class="adv-two"><input type="date" id="advHxTu" name="hx_tu" value="{{ search.p.hx_tu|default:'' }}" aria-label="Hạn xử lý từ ngày"><span>đến</span><input type="date" name="hx_den" value="{{ search.p.hx_den|default:'' }}" aria-label="Hạn xử lý đến ngày"></div></div>
+        <div class="adv-row"><label for="advNvTu">Ngày văn bản</label>
+          <div class="adv-two"><input type="date" id="advNvTu" name="nv_tu" value="{{ search.p.nv_tu|default:'' }}" aria-label="Ngày văn bản từ ngày"><span>đến</span><input type="date" name="nv_den" value="{{ search.p.nv_den|default:'' }}" aria-label="Ngày văn bản đến ngày"></div></div>
+        <div class="adv-row"><label for="advPl">Phân loại</label>
+          <div class="adv-two">
+            <select id="advPl" name="pl"><option value="">Tất cả</option>
+              {% for v, s, full in search.opts.pl %}<option value="{{ v }}"{% if v == search.p.pl %} selected{% endif %}>{{ full }}</option>{% endfor %}
+            </select>
+            <span>Ưu tiên</span>
+            <select name="ut" aria-label="Ưu tiên"><option value="">Tất cả</option>
+              {% for v, s, full in search.opts.ut %}<option value="{{ v }}"{% if v == search.p.ut %} selected{% endif %}>{{ full }}</option>{% endfor %}
+            </select>
+          </div></div>
+        <div class="adv-foot">
+          <button type="button" class="btn btn-sm btn-text" id="advClear">Xóa</button>
+          <button type="submit" class="btn btn-sm btn-primary">Tìm kiếm</button>
+        </div>
+      </div>
+    </form>
+    <span class="flex-grow-1"></span>
+    {% if user.is_admin_role %}
+    <a class="icon-btn" href="{% url 'admin:index' %}" title="Quản trị"><span class="ms">settings</span></a>
+    {% endif %}
+    <div class="dropdown">
+      <button class="avatar-btn" data-bs-toggle="dropdown" aria-expanded="false" title="{{ user.display_name }}">
+        <span class="avatar">{{ user.display_name.split|last|slice:":1"|upper }}</span>
+        <span class="avatar-name d-none d-md-inline">{{ user.display_name }}</span>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end account-card">
+        <div class="text-center">
+          <span class="avatar avatar-xl mb-2">{{ user.display_name.split|last|slice:":1"|upper }}</span>
+          <div class="fs-6">{{ user.display_name }}</div>
+          <div class="small text-body-secondary">{{ user.username }}</div>
+          <div class="small text-body-secondary mt-1">{% if user.department %}{{ user.department.name }} · {% endif %}{{ user.role_list|join:", "|default:"Chưa có vai trò" }}</div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <a class="btn btn-light flex-fill" href="{% url 'password_change' %}"><span class="ms">key</span> Đổi mật khẩu</a>
+          <form method="post" action="{% url 'logout' %}" class="flex-fill">{% csrf_token %}
+            <button class="btn btn-light w-100"><span class="ms">logout</span> Đăng xuất</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="side">
+      {% if nav.can_create %}
+      <a class="compose" href="{% url 'tasks:create' %}"><span class="ms">edit</span> Giao nhiệm vụ</a>
+      {% endif %}
+      <a href="{% url 'tasks:dashboard' %}" class="side-item{% if nav.current == 'dashboard' %} on{% endif %}">
+        <span class="ms">dashboard</span><span class="lbl">Tổng quan</span>
+      </a>
+      <hr class="side-sep">
+      {% if nav.role_tabs %}
+      {% for key, label, icon, count, url in nav.role_tabs %}
+      <a href="{% url 'tasks:list' %}{{ url }}"
+         class="side-item{% if key == nav.current %} on{% endif %}{% if count %} is-focus{% endif %}">
+        <span class="ms">{{ icon }}</span><span class="lbl">{{ label }}</span><span class="n">{% if count %}{{ count }}{% endif %}</span>
+      </a>
+      {% endfor %}
+      <hr class="side-sep">
+      {% endif %}
+      {% for key, label, icon, count, url in nav.main_tabs %}
+      <a href="{% url 'tasks:list' %}{{ url }}"
+         class="side-item{% if key == nav.current %} on{% endif %}{% if key == 'overdue' and count %} is-alert{% endif %}">
+        <span class="ms">{{ icon }}</span><span class="lbl">{{ label }}</span><span class="n">{% if count %}{{ count }}{% endif %}</span>
+      </a>
+      {% endfor %}
+      <hr class="side-sep">
+      {% for key, label, icon, count, url in nav.archive_tabs %}
+      <a href="{% url 'tasks:list' %}{{ url }}"
+         class="side-item{% if key == nav.current %} on{% endif %}">
+        <span class="ms">{{ icon }}</span><span class="lbl">{{ label }}</span><span class="n">{% if count %}{{ count }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="side-scrim d-lg-none" onclick="document.body.classList.remove('side-open')"></div>
+
+    <main class="{% block main_class %}surface{% endblock %}">
+      {% include "_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+
+  <div class="modal fade" id="appModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content" id="appModalContent">
+        <div class="modal-body text-center py-5"><div class="spinner-border text-primary"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
+  <script>
+    // Tìm kiếm nâng cao: mở/đóng bảng, đồng bộ ô từ khóa, bỏ các ô trống khỏi URL.
+    (function () {
+      var form = document.getElementById("searchForm");
+      if (!form) return;
+      var panel = document.getElementById("advPanel"), btn = document.getElementById("advToggle");
+      var q = document.getElementById("searchQ"), advQ = document.getElementById("advQ");
+      function show(on) {
+        panel.hidden = !on;
+        form.classList.toggle("adv-open", on);
+        btn.setAttribute("aria-expanded", on);
+        if (on) advQ.focus();
+      }
+      btn.addEventListener("click", function () { show(panel.hidden); });
+      q.addEventListener("input", function () { advQ.value = q.value; });
+      advQ.addEventListener("input", function () { q.value = advQ.value; });
+      document.getElementById("advClear").addEventListener("click", function () {
+        form.querySelectorAll("input:not([name=tab]), select").forEach(function (e) { e.value = ""; });
+        advQ.focus();
+      });
+      document.addEventListener("click", function (e) { if (!panel.hidden && !form.contains(e.target)) show(false); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) show(false); });
+      form.addEventListener("submit", function () {
+        form.querySelectorAll("[name]").forEach(function (e) { if (!e.value) e.disabled = true; });
+      });
+      window.addEventListener("pageshow", function () {
+        form.querySelectorAll("[name]").forEach(function (e) { e.disabled = false; });
+      });
+    })();
+
+    // Hộp thoại mở lại thì hiện vòng chờ, không lộ nội dung lần trước.
+    document.getElementById("appModal").addEventListener("hidden.bs.modal", function () {
+      document.getElementById("appModalContent").innerHTML =
+        '<div class="modal-body text-center py-5"><div class="spinner-border text-primary"></div></div>';
+    });
+  </script>
+</body>
+</html>

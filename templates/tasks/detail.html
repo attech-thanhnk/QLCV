@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% load task_tags %}
+{% block title %}{{ task.code }}{% endblock %}
+{% block content %}
+{# Thanh công cụ: chỉ hiện các nút người dùng được phép bấm #}
+<div class="toolbar">
+  <a href="{% if task.parent %}{% url 'tasks:detail' task.parent.code %}{% else %}{% url 'tasks:list' %}{% endif %}" class="icon-btn" aria-label="Quay lại" title="Quay lại"><span class="ms">arrow_back</span></a>
+  {% if can.assign %}
+    <form method="post" action="{% url 'tasks:action' task.code 'assign' %}">{% csrf_token %}<button class="btn btn-primary"><span class="ms">send</span> Giao cho đơn vị</button></form>
+  {% endif %}
+  {% if can.accept %}
+    <form method="post" action="{% url 'tasks:action' task.code 'accept' %}">{% csrf_token %}<button class="btn btn-primary"><span class="ms">check_circle</span> Tiếp nhận</button></form>
+  {% endif %}
+  {% if can.approve %}
+    <form method="post" action="{% url 'tasks:action' task.code 'approve' %}">{% csrf_token %}<button class="btn btn-primary"><span class="ms">verified</span> Duyệt hoàn thành</button></form>
+    <button class="btn btn-light" data-bs-toggle="collapse" data-bs-target="#returnBox"><span class="ms">undo</span> Trả lại</button>
+  {% endif %}
+  {% if can.report %}
+    <button class="btn btn-primary" hx-get="{% url 'tasks:report' task.code %}" hx-target="#appModalContent"
+            data-bs-toggle="modal" data-bs-target="#appModal"><span class="ms">edit_note</span> Báo cáo tiến độ</button>
+  {% endif %}
+  {% if can.extension %}
+    <a class="btn btn-light" href="{% url 'tasks:extension' task.code %}"><span class="ms">event</span> Xin gia hạn</a>
+  {% endif %}
+  {% if can.subtask %}
+    <a class="btn btn-light" href="{% url 'tasks:subtask' task.code %}"><span class="ms">person_add</span> Giao việc con</a>
+  {% endif %}
+  <span class="flex-grow-1"></span>
+  {% if can.cancel %}
+  <div class="dropdown">
+    <button class="icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="Thêm"><span class="ms">more_vert</span></button>
+    <div class="dropdown-menu dropdown-menu-end">
+      <button class="dropdown-item text-danger" data-bs-toggle="collapse" data-bs-target="#cancelBox"><span class="ms">cancel</span> Hủy nhiệm vụ</button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="detail">
+  {% if can.approve %}
+  <form method="post" action="{% url 'tasks:action' task.code 'return' %}" class="collapse reason-box" id="returnBox">{% csrf_token %}
+    <textarea class="form-control mb-2" name="reason" rows="3" placeholder="Lý do trả lại" required></textarea>
+    <button class="btn btn-primary">Xác nhận trả lại</button>
+    <button type="button" class="btn btn-text" data-bs-toggle="collapse" data-bs-target="#returnBox">Bỏ qua</button>
+  </form>
+  {% endif %}
+  {% if can.cancel %}
+  <form method="post" action="{% url 'tasks:action' task.code 'cancel' %}" class="collapse reason-box" id="cancelBox">{% csrf_token %}
+    <textarea class="form-control mb-2" name="reason" rows="3" placeholder="Lý do hủy nhiệm vụ" required></textarea>
+    <button class="btn btn-danger">Xác nhận hủy</button>
+    <button type="button" class="btn btn-text" data-bs-toggle="collapse" data-bs-target="#cancelBox">Bỏ qua</button>
+  </form>
+  {% endif %}
+
+  <div class="detail-title">
+    <h1>{{ task.code }}</h1>
+    {{ task|state_badge }}
+    {% if task.priority != "normal" %}<span class="pill pill-urgent">{{ task.get_priority_display }}</span>{% endif %}
+  </div>
+  <div class="detail-sub">
+    {% if task.parent %}Việc con của <a href="{% url 'tasks:detail' task.parent.code %}">{{ task.parent.code }}</a> · {% endif %}
+    {% if task.doc_number %}Văn bản {{ task.doc_number }}{% if task.doc_date %} ngày {{ task.doc_date|vn_date }}{% endif %}{% else %}Không có văn bản giao{% endif %}
+    {% if task.category %} · Phân loại {{ task.category }}{% endif %}
+    {% if task.task_type %} · {{ task.task_type }}{% endif %}
+  </div>
+
+  <div class="facts">
+    <div>
+      {% if task.assignee %}
+        <div class="k">Nhân viên thực hiện</div><div class="v">{{ task.assignee.full_name }}</div>
+        <div class="s">{{ task.lead_department.name }}</div>
+      {% else %}
+        <div class="k">Đơn vị chủ trì</div><div class="v">{{ task.lead_department.name }}</div>
+        <div class="s">Phối hợp: {% for d in task.coop_departments.all %}{{ d.code }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
+      {% endif %}
+    </div>
+    <div>
+      <div class="k">Hạn xử lý</div>
+      {% if task.deadline %}
+        <div class="v">{{ task.deadline|vn_date }}</div>
+        <div class="s">{{ task|days_cell }}{% if task.original_deadline and task.original_deadline != task.deadline %} · gốc {{ task.original_deadline|vn_date }}{% endif %}</div>
+      {% else %}
+        <div class="v">Thường xuyên</div><div class="s">Không có hạn</div>
+      {% endif %}
+    </div>
+    <div>
+      <div class="k">Tiến độ</div>
+      <div class="v">{{ task.progress }}%</div>
+      <div class="fact-bar"><b style="width: {{ task.progress }}%"></b></div>
+      {% if task.completed_on %}<div class="s">Hoàn thành {{ task.completed_on|vn_date }}{% if task.approved_by %} · {{ task.approved_by.display_name }} duyệt{% endif %}</div>
+      {% elif task.completion_requested_on %}<div class="s">Đề nghị hoàn thành {{ task.completion_requested_on|vn_date }}</div>{% endif %}
+    </div>
+    <div>
+      {% if task.director %}
+        <div class="k">Lãnh đạo chỉ đạo</div><div class="v">{{ task.director.display_name }}</div>
+        <div class="s">{% if task.is_subtask %}Người giao{% else %}Người nhập{% endif %}: {{ task.assigner.display_name }}</div>
+      {% else %}
+        <div class="k">{% if task.is_subtask %}Người giao{% else %}Người nhập{% endif %}</div><div class="v">{{ task.assigner.display_name }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if task.return_reason and task.state == "in_progress" %}
+    <div class="alert alert-warning"><strong>Bị trả lại:</strong> {{ task.return_reason }}</div>
+  {% elif task.return_reason and task.state == "cancelled" %}
+    <div class="alert alert-secondary"><strong>Lý do hủy:</strong> {{ task.return_reason }}</div>
+  {% endif %}
+
+  <div class="pre-line task-content">{{ task.content }}</div>
+  {% if attachments %}
+  <div class="files">
+    {% for a in attachments %}<a class="file-chip" href="{% url 'tasks:attachment' a.pk %}"><span class="ms">attach_file</span>{{ a.name }}</a>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if subtasks %}
+  <h2 class="detail-h">Việc giao cho nhân viên <span class="cnt">{{ subtasks|length }}</span></h2>
+  <div class="table-wrap">
+    <table class="table data-table sub-table">
+      <thead><tr><th>Mã</th><th>Nhân viên</th><th>Nội dung</th><th>Hạn</th><th>Trạng thái</th><th>Kết quả</th></tr></thead>
+      <tbody>
+      {% for s in subtasks %}
+        <tr>
+          <td><a class="code" href="{% url 'tasks:detail' s.code %}">{{ s.code }}</a></td>
+          <td class="text-nowrap">{{ s.assignee.full_name }}</td>
+          <td class="pre-line">{{ s.content|truncatechars:160 }}</td>
+          <td class="text-nowrap">{{ s.deadline|vn_date }}<div>{{ s|days_cell }}</div></td>
+          <td>{{ s|state_badge }}</td>
+          <td class="pre-line result-cell">{{ s.latest_result|truncatechars:160 }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if extensions %}
+  <h2 class="detail-h">Gia hạn <span class="cnt">{{ extensions|length }}</span></h2>
+  {% for e in extensions %}
+  <div class="msg">
+    <span class="avatar avatar-msg"><span class="ms">event</span></span>
+    <div class="flex-grow-1">
+      <div class="who">
+        <b>{{ e.requested_by.display_name }}</b>
+        <span>{{ e.old_deadline|vn_date }} → <strong>{{ e.new_deadline|vn_date }}</strong></span>
+        <span class="pill pill-{% if e.state == 'approved' %}done{% elif e.state == 'rejected' %}cancelled{% else %}pending_approval{% endif %}">{{ e.get_state_display }}</span>
+        <span class="t">{{ e.created_at|date:"d/m/Y H:i" }}</span>
+      </div>
+      <div class="txt">{{ e.reason }}</div>
+      {% if e.state == 'pending' and can.decide_extension %}
+      <div class="d-flex gap-2 mt-2">
+        <form method="post" action="{% url 'tasks:extension_decide' e.pk 'approve' %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Duyệt</button></form>
+        <form method="post" action="{% url 'tasks:extension_decide' e.pk 'reject' %}">{% csrf_token %}<button class="btn btn-sm btn-light">Từ chối</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <h2 class="detail-h">Báo cáo tiến độ <span class="cnt">{{ reports|length }}</span></h2>
+  {% for r in reports %}
+  <div class="msg">
+    <span class="avatar avatar-msg">{{ r.author.display_name.split|last|slice:":1"|upper }}</span>
+    <div class="flex-grow-1">
+      <div class="who">
+        <b>{{ r.author.display_name }}</b>
+        {% if r.department %}<span class="sub">{{ r.department.code }}</span>{% endif %}
+        <span class="pct">{{ r.progress }}%</span>
+        {% if r.request_completion %}<span class="pill pill-pending_approval">Đề nghị hoàn thành</span>{% endif %}
+        <span class="t">{{ r.created_at|date:"d/m/Y H:i" }}</span>
+      </div>
+      <div class="txt pre-line">{{ r.result }}</div>
+      {% if r.attachments.all %}
+      <div class="files">
+        {% for a in r.attachments.all %}<a class="file-chip" href="{% url 'tasks:attachment' a.pk %}"><span class="ms">attach_file</span>{{ a.name }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="msg-empty">Chưa có báo cáo nào.</div>
+  {% endfor %}
+
+  {% if logs %}
+  <details class="log">
+    <summary><span class="ms">expand_more</span> Lịch sử thay đổi ({{ logs|length }})</summary>
+    <div class="log-list">
+      {% for l in logs %}
+      <div class="log-row">
+        <span class="t">{{ l.created_at|date:"d/m/Y H:i" }}</span>
+        <span><b>{{ l.user.display_name|default:"Hệ thống" }}</b> · {{ l.action }}{% if l.new_value %}: {% if l.old_value %}{{ l.old_value }} → {% endif %}{{ l.new_value }}{% endif %}{% if l.note %} <span class="sub">— {{ l.note }}</span>{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

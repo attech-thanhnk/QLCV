@@ -1,0 +1,12 @@
+{% extends "admin/change_form.html" %}
+{% block object-tools-items %}
+  {% if original.user %}
+  <li>
+    <form method="post" action="{% url 'admin:accounts_employee_reset_password' original.pk %}"
+          onsubmit="return confirm('Tạo mật khẩu tạm mới cho {{ original.user.username }}?');">
+      {% csrf_token %}<button type="submit" class="qlcv-tool">Đặt lại mật khẩu</button>
+    </form>
+  </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

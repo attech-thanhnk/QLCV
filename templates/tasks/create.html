@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Giao nhiệm vụ{% endblock %}
+{% block content %}
+<div class="page-head">
+    <a class="icon-btn" href="{% url 'tasks:list' %}" aria-label="Quay lại" title="Quay lại"><span class="ms">arrow_back</span></a>
+    <h1>Giao nhiệm vụ mới</h1>
+</div>
+<div class="page-body" style="max-width: 960px">
+
+  {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="panel p-4 mb-3">
+      <div class="panel-title">Nội dung</div>
+      {% with field=form.content %}{% include "tasks/_field.html" %}{% endwith %}
+      <div class="row g-3">
+        <div class="col-md-6">{% with field=form.doc_number %}{% include "tasks/_field.html" %}{% endwith %}</div>
+        <div class="col-md-6">{% with field=form.doc_date %}{% include "tasks/_field.html" %}{% endwith %}</div>
+      </div>
+      {% with field=form.files %}{% include "tasks/_field.html" %}{% endwith %}
+    </div>
+
+    <div class="panel p-4 mb-3">
+      <div class="panel-title">Giao cho</div>
+      <div class="row g-3">
+        <div class="col-md-6">{% with field=form.lead_department %}{% include "tasks/_field.html" %}{% endwith %}</div>
+        <div class="col-md-6">{% with field=form.deadline %}{% include "tasks/_field.html" %}{% endwith %}</div>
+      </div>
+      <label class="form-label">{{ form.coop_departments.label }}</label>
+      <div class="row g-2 mb-3">
+        {% for cb in form.coop_departments %}
+        <div class="col-sm-6 col-lg-4">
+          <label class="role-option py-2">{{ cb.tag }}<span class="small">{{ cb.choice_label }}</span></label>
+        </div>
+        {% endfor %}
+      </div>
+      {% for e in form.coop_departments.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      {% with field=form.director %}{% include "tasks/_field.html" %}{% endwith %}
+    </div>
+
+    <div class="panel p-4 mb-3">
+      <div class="panel-title">Phân loại</div>
+      <div class="row g-3">
+        <div class="col-md-4">{% with field=form.category %}{% include "tasks/_field.html" %}{% endwith %}</div>
+        <div class="col-md-4">{% with field=form.task_type %}{% include "tasks/_field.html" %}{% endwith %}</div>
+        <div class="col-md-4">{% with field=form.priority %}{% include "tasks/_field.html" %}{% endwith %}</div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+      {% with field=form.assign_now %}
+      <div class="form-check m-0">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% endwith %}
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-text" href="{% url 'tasks:list' %}">Hủy</a>
+        <button class="btn btn-primary px-4">Lưu nhiệm vụ</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

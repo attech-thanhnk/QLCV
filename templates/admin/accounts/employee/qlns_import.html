@@ -1,0 +1,83 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Quản trị</a> ›
+  <a href="{% url 'admin:accounts_employee_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a> ›
+  Nhập từ QLNS
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main" class="qlcv-import">
+{% if step == "upload" %}
+  <div class="qlcv-grid">
+    <div class="module">
+      <h2>Tải file nhân sự lên</h2>
+      <form method="post" enctype="multipart/form-data" class="qlcv-pad">{% csrf_token %}
+        <input type="hidden" name="step" value="preview">
+        <p><label for="id_file"><strong>{{ form.file.label }}</strong></label></p>
+        {{ form.file }}
+        {% if form.file.errors %}<ul class="errorlist">{% for e in form.file.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        <div class="submit-row"><input type="submit" class="default" value="Xem trước"></div>
+      </form>
+    </div>
+    <div class="module">
+      <h2>Cách hoạt động</h2>
+      <ol class="qlcv-pad qlcv-steps">
+        <li>Xuất danh sách nhân viên từ QLNS ra Excel (các cột Họ và tên, Bộ phận, Tổ/nhóm, Chức danh, Email, UserID QLNS…).</li>
+        <li>Tải lên và xem trước. Bước này <strong>chưa lưu gì</strong>.</li>
+        <li>Bấm xác nhận để cập nhật. Người mới được thêm; người không còn trong file được đánh dấu nghỉ và khóa tài khoản; không xóa dữ liệu.</li>
+        <li>Tài khoản đã có giữ nguyên vai trò. Có thể cấp tài khoản cho người được gợi ý (lãnh đạo, trưởng/phó phòng, văn phòng).</li>
+      </ol>
+    </div>
+  </div>
+
+{% else %}
+  <div class="qlcv-stats">
+    <div><strong>{{ result.rows }}</strong><span>Dòng nhân sự trong file</span></div>
+    <div><strong>{{ result.employees_created }}</strong><span>Nhân viên mới</span></div>
+    <div><strong>{{ result.employees_deactivated }}</strong><span>Không còn trong file (đánh dấu nghỉ)</span></div>
+    <div><strong>{{ result.departments_created|add:result.teams_created }}</strong><span>Đơn vị / tổ mới</span></div>
+  </div>
+
+  {% if step == "preview" %}
+  <div class="module qlcv-confirm">
+    <span><strong>{{ file_name }}</strong> · Xem trước, chưa lưu gì.</span>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="step" value="confirm">
+      {% if plan %}<label><input type="checkbox" name="accounts" checked> Cấp tài khoản cho {{ plan|length }} người được gợi ý</label>{% endif %}
+      <input type="submit" class="default" value="Xác nhận nhập">
+    </form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="step" value="cancel"><input type="submit" value="Hủy"></form>
+  </div>
+  {% else %}
+  <ul class="messagelist"><li class="success">
+    Đã nhập xong: {{ result.employees_updated }} người cập nhật, {{ result.employees_created }} người mới{% if result.accounts_created %}, {{ result.accounts_created }} tài khoản mới{% endif %}.
+    {% if result.accounts_created %}
+      {% if password %}Mật khẩu ban đầu của các tài khoản mới: <strong>{{ password }}</strong>.
+      {% else %}Mật khẩu ban đầu: giá trị QLCV_INITIAL_PASSWORD trong file cấu hình .env.{% endif %}
+      Người dùng phải đổi mật khẩu khi đăng nhập lần đầu.
+    {% endif %}
+  </li></ul>
+  {% endif %}
+
+  <div class="qlcv-grid">
+    {% if plan %}
+    <div class="module">
+      <h2>{% if step == "preview" %}Sẽ cấp tài khoản{% else %}Đã cấp tài khoản{% endif %} ({{ plan|length }})</h2>
+      <table>
+        <thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Chức danh</th><th>Vai trò</th></tr></thead>
+        <tbody>{% for name, dept, title, role, status in plan %}<tr><td>{{ name }}</td><td>{{ dept }}</td><td>{{ title }}</td><td>{{ role }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% endif %}
+    <div class="module">
+      <h2>Cần xem lại trong QLNS ({{ result.warnings|length }})</h2>
+      <ul class="qlcv-pad qlcv-warnings">
+        {% for w in result.warnings %}<li>{{ w }}</li>{% empty %}<li>Dữ liệu không có gì cần lưu ý.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

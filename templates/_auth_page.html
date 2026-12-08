@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{# Khung cho trang đăng nhập / đổi mật khẩu: thẻ giữa màn hình, kiểu trang đăng nhập Google. #}
+{% load static %}
+{% block page %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <img class="auth-logo" src="{% static 'img/logoo.png' %}" alt="ATTECH">
+    {% include "_messages.html" %}
+    {% block auth %}{% endblock %}
+  </div>
+  <div class="auth-foot">{{ ORG_NAME }}</div>
+</div>
+{% endblock %}

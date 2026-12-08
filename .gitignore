@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+# Dữ liệu nhân sự thật và báo cáo nhập (có thông tin cá nhân)
+docs/*.xlsx
+docs/bao-cao-nhap-*.csv
+Dashboard.docx
+media/
+staticfiles/
+.venv/
+.vscode/

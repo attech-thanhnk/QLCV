@@ -1,0 +1,454 @@
+/* Trang Quản trị (Django admin) cùng tông Google với phần mềm: Roboto, xanh #0b57d0, nền #f8fafd. */
+
+html[data-theme="light"],
+:root {
+  --primary: #0b57d0;
+  --secondary: #0b57d0;
+  --accent: #f26b1d;
+  --primary-fg: #fff;
+
+  --body-fg: #0f172a;
+  --body-bg: #fff;
+  --body-quiet-color: #64748b;
+  --body-medium-color: #334155;
+  --body-loud-color: #0f172a;
+
+  --header-color: #0f172a;
+  --header-branding-color: #0f172a;
+  --header-bg: #fff;
+  --header-link-color: #334155;
+
+  --breadcrumbs-fg: #64748b;
+  --breadcrumbs-link-fg: #0b57d0;
+  --breadcrumbs-bg: #f8fafd;
+
+  --link-fg: #0b57d0;
+  --link-hover-color: #0842a0;
+  --link-selected-fg: #0b57d0;
+
+  --hairline-color: #eef2f7;
+  --border-color: #e2e8f0;
+  --darkened-bg: #f8fafc;
+  --selected-bg: #d3e3fd;
+  --selected-row: #d3e3fd;
+
+  --button-fg: #fff;
+  --button-bg: #0b57d0;
+  --button-hover-bg: #0842a0;
+  --default-button-bg: #0b57d0;
+  --default-button-hover-bg: #0842a0;
+  --close-button-bg: #64748b;
+  --close-button-hover-bg: #334155;
+  --object-tools-fg: #334155;
+  --object-tools-bg: #fff;
+  --object-tools-hover-bg: #f1f5f9;
+
+  --message-success-bg: #ecfdf5;
+  --message-warning-bg: #fffbeb;
+  --message-error-bg: #fef2f2;
+
+  --font-family-primary: "Roboto", Arial, sans-serif;
+}
+
+body {
+  font-size: .875rem;
+  background: #f8fafd;
+}
+
+/* Header trắng, vạch màu thương hiệu trên cùng – giống màn hình nhiệm vụ. */
+#header {
+  background: #f8fafd;
+  border-bottom: 1px solid var(--border-color);
+  padding: 10px 24px;
+  min-height: 40px;
+}
+
+#site-name {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-size: 1.375rem;
+  font-weight: 400;
+}
+
+#site-name a,
+#site-name a:link,
+#site-name a:visited {
+  color: var(--body-fg);
+}
+
+.qlcv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.qlcv-logo-img {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.ms {
+  font-family: "Material Symbols Outlined";
+  font-size: 22px;
+  line-height: 1;
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+}
+
+.qlcv-sep {
+  color: #747775;
+  font-weight: 400;
+}
+
+#site-name a.qlcv-section {
+  color: var(--primary);
+}
+
+#user-tools {
+  font-size: .8rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--body-quiet-color);
+}
+
+#user-tools a,
+#logout-form button {
+  border-bottom: 0;
+  color: var(--body-medium-color);
+  text-decoration: none;
+}
+
+#user-tools a:hover,
+#logout-form button:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+div.breadcrumbs {
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+#content {
+  padding: 24px;
+}
+
+#content h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+
+/* Khối nội dung: trắng, viền mảnh, bo góc. */
+.module,
+#changelist .changelist-form-container,
+#changelist-filter,
+.inline-group {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+  background: #f8fafc;
+  color: var(--body-fg);
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.module h2 a,
+.module caption a {
+  color: var(--body-fg);
+}
+
+#nav-sidebar .module,
+.dashboard .module {
+  margin-bottom: 16px;
+}
+
+#nav-sidebar .current-model {
+  background: var(--selected-bg);
+}
+
+thead th,
+.module table thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  border-bottom: 1px solid var(--border-color);
+}
+
+td,
+th {
+  border-bottom-color: var(--hairline-color);
+  padding: 10px 12px;
+}
+
+#changelist table thead th {
+  padding: 10px 12px;
+}
+
+tr:hover>td {
+  background: #f2f6fc;
+}
+
+#changelist-filter h2 {
+  background: #f8fafc;
+  color: var(--body-fg);
+  font-size: .8rem;
+  text-transform: none;
+}
+
+#changelist-filter h3 {
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: none;
+  color: var(--body-medium-color);
+}
+
+#changelist-filter li.selected a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+#changelist #toolbar {
+  background: #fff;
+  border-bottom: 1px solid var(--border-color);
+}
+
+#changelist .actions {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Nút */
+.button,
+input[type=submit],
+input[type=button],
+.submit-row input,
+a.button {
+  border-radius: 20px;
+  padding: 9px 20px;
+  font-weight: 500;
+  font-family: inherit;
+}
+
+.submit-row {
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.object-tools a,
+.object-tools a:link,
+.object-tools a:visited,
+.qlcv-tool {
+  background: #fff;
+  color: var(--body-medium-color);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-size: .8rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-block;
+  line-height: 1.4;
+}
+
+.object-tools a:hover,
+.qlcv-tool:hover {
+  background: #f1f5f9;
+  color: var(--body-fg);
+}
+
+.object-tools a.addlink {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  padding-left: 12px;
+}
+
+.object-tools a.addlink:hover {
+  background: #0842a0;
+}
+
+.object-tools a.addlink::before {
+  content: "+ ";
+}
+
+.object-tools a.addlink {
+  background-image: none;
+}
+
+.object-tools form {
+  display: inline;
+  margin: 0;
+}
+
+input[type=text],
+input[type=password],
+input[type=email],
+input[type=url],
+input[type=number],
+input[type=tel],
+textarea,
+select,
+.vTextField {
+  border: 1px solid #d5dce6;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: inherit;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #0b57d0;
+  outline: 3px solid rgba(11, 87, 208, .12);
+}
+
+ul.messagelist li {
+  border-radius: 10px;
+  margin-bottom: 8px;
+  background-image: none;
+  padding-left: 16px;
+}
+
+fieldset.module {
+  padding: 0;
+}
+
+.aligned label {
+  color: var(--body-medium-color);
+}
+
+.form-row {
+  padding: 12px 14px;
+  border-bottom-color: var(--hairline-color);
+}
+
+.help,
+p.help,
+form p.help,
+div.help,
+form div.help {
+  color: var(--body-quiet-color);
+}
+
+ul#id_acc_roles,
+ul#id_groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+}
+
+ul#id_acc_roles li,
+ul#id_groups li {
+  list-style: none;
+}
+
+/* Trang Nhập từ QLNS */
+.qlcv-pad {
+  padding: 12px 16px;
+  margin: 0;
+}
+
+.qlcv-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.qlcv-steps li,
+.qlcv-warnings li {
+  margin-bottom: 8px;
+  color: var(--body-medium-color);
+}
+
+.qlcv-warnings {
+  list-style: none;
+  max-height: 480px;
+  overflow: auto;
+}
+
+.qlcv-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.qlcv-stats div {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.qlcv-stats strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.qlcv-stats span {
+  color: var(--body-quiet-color);
+  font-size: .8rem;
+}
+
+.qlcv-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.qlcv-confirm form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.qlcv-confirm form:first-of-type {
+  margin-left: auto;
+}
+
+.qlcv-import .module table {
+  width: 100%;
+}
+
+@media (max-width: 1024px) {
+
+  .qlcv-grid,
+  .qlcv-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Bỏ các nút bút chì / dấu cộng / dấu x / con mắt cạnh ô chọn: sửa đơn vị, chức danh ở trang riêng của chúng. */
+.related-widget-wrapper-link {
+  display: none !important;
+}

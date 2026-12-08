@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Quản trị · Công việc{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="icon" type="image/png" href="{% static 'img/logoo.png' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}?v=2">
+{% endblock %}
+
+{# Chỉ dùng giao diện sáng, cùng tông với phần mềm. #}
+{% block dark-mode-vars %}{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'tasks:home' %}" class="qlcv-brand" title="Về phần mềm Công việc">
+    <img class="qlcv-logo-img" src="{% static 'img/logoo.png' %}" alt="ATTECH">
+  </a>
+  <span class="qlcv-sep">›</span>
+  <a href="{% url 'admin:index' %}" class="qlcv-section">Quản trị</a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

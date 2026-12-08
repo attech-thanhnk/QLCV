@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+{% load task_tags %}
+{% block title %}Tổng quan{% endblock %}
+{% block main_class %}surface surface-dash{% endblock %}
+{% block content %}
+<div class="dash">
+  <div class="dash-bar">
+    <h1>Tổng quan</h1>
+    <span class="dash-seg" role="group" aria-label="Kỳ thống kê">
+      {% for k, lbl, url, active in period_tabs %}
+      <a href="{{ url }}" class="{% if active %}on{% endif %}">{{ lbl }}</a>
+      {% endfor %}
+    </span>
+
+    <div class="dropdown">
+      <button class="dash-pick" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="ms">calendar_month</span> {{ period.label }} <span class="ms">arrow_drop_down</span>
+      </button>
+      <div class="dropdown-menu fchip-menu">
+        {% for val, lbl, url, active in period_options %}
+        <a class="dropdown-item{% if active %} sel{% endif %}" href="{{ url }}">
+          <span class="ms">{% if active %}check{% endif %}</span> {{ lbl }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if dept_options %}
+    <div class="dropdown">
+      <button class="dash-pick{% if selected_dept %} on{% endif %}" type="button" data-bs-toggle="dropdown"
+        aria-expanded="false">
+        <span class="ms">corporate_fare</span>
+        {% if selected_dept %}{{ selected_dept.code }}{% else %}Tất cả đơn vị{% endif %}
+        <span class="ms">arrow_drop_down</span>
+      </button>
+      <div class="dropdown-menu fchip-menu">
+        <a class="dropdown-item{% if not selected_dept %} sel{% endif %}" href="{{ clear_dept_url }}">
+          <span class="ms">{% if not selected_dept %}check{% endif %}</span> Tất cả đơn vị
+        </a>
+        {% for pk, lbl, url, active in dept_options %}
+        <a class="dropdown-item{% if active %} sel{% endif %}" href="{{ url }}">
+          <span class="ms">{% if active %}check{% endif %}</span> {{ lbl }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if leader_options %}
+    <div class="dropdown">
+      <button class="dash-pick{% if selected_leader %} on{% endif %}" type="button" data-bs-toggle="dropdown"
+        aria-expanded="false">
+        <span class="ms">person</span>
+        {% if selected_leader %}{{ selected_leader.display_name }}{% else %}Tất cả lãnh đạo{% endif %}
+        <span class="ms">arrow_drop_down</span>
+      </button>
+      <div class="dropdown-menu fchip-menu">
+        <a class="dropdown-item{% if not selected_leader %} sel{% endif %}" href="{{ clear_leader_url }}">
+          <span class="ms">{% if not selected_leader %}check{% endif %}</span> Tất cả lãnh đạo
+        </a>
+        {% for pk, lbl, url, active in leader_options %}
+        <a class="dropdown-item{% if active %} sel{% endif %}" href="{{ url }}">
+          <span class="ms">{% if active %}check{% endif %}</span> {{ lbl }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <a class="dash-goto" href="{% url 'tasks:list' %}"><span class="ms">view_list</span> Danh sách</a>
+  </div>
+
+  <div class="dgrid g-kpi" id="dashKpis"></div>
+
+  <div class="dgrid {% if show_dept_chart %}g-12{% else %}g-1{% endif %}">
+    <section class="dcard">
+      <div class="dcard-h">
+        <div>
+          <h2>Kết quả thực hiện</h2>
+        </div>
+      </div>
+      <div class="donut-wrap">
+        <div class="dchart" id="dashDonut"></div>
+        <div class="dgroups" id="dashGroups"></div>
+        <div class="dontime">
+          {% if ontime_pct is not None %}
+          Đúng hạn: <b>{{ ontime_pct }}%</b>
+          {% if ontime_delta is not None and ontime_delta != 0 %}
+          <span class="ddelta {% if ontime_delta > 0 %}good{% else %}bad{% endif %}">
+            <span class="ms">{% if ontime_delta > 0 %}arrow_upward{% else %}arrow_downward{% endif %}</span>
+            {{ ontime_delta|cut:"-" }}
+          </span>
+          <span class="muted">so với {{ period.prev_label }}</span>
+          {% endif %}
+          {% else %}
+          <span class="muted">Chưa có việc hoàn thành</span>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if show_dept_chart %}
+    <section class="dcard">
+      <div class="dcard-h">
+        <div>
+          <h2>Trạng thái theo đơn vị</h2>
+        </div>
+      </div>
+      <div class="dlegend" id="dashColLegend"></div>
+      <div class="dchart" id="dashCols"></div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="dgrid g-21">
+    <section class="dcard">
+      <div class="dcard-h">
+        <div>
+          <h2>Giao mới và hoàn thành</h2>
+          <div class="s">6 tháng gần nhất</div>
+        </div>
+        <div class="r dlegend">
+          <span><i class="line" style="background:var(--d-new)"></i>Giao mới</span>
+          <span><i class="line" style="background:var(--d-done)"></i>Hoàn thành</span>
+        </div>
+      </div>
+      <div class="dchart" id="dashArea"></div>
+    </section>
+
+    <section class="dcard">
+      <div class="dcard-h">
+        <div>
+          <h2 id="dashRightTitle">Theo phân loại</h2>
+        </div>
+        <div class="r dswitch" role="tablist" aria-label="Góc nhìn">
+          <button type="button" class="on" data-panel="cat" role="tab" aria-selected="true">Phân loại</button>
+          <button type="button" data-panel="ld" role="tab" aria-selected="false">Lãnh đạo</button>
+        </div>
+      </div>
+      <div id="dashCategories"></div>
+      <div id="dashLeaders" hidden></div>
+    </section>
+  </div>
+
+  <div class="dgrid g-3">
+    <section class="dcard dlist">
+      <div class="dcard-h">
+        <div>
+          <h2>{{ action_card.title }}</h2>
+          {% if action_card.count %}<div class="s">{{ action_card.subtitle }}</div>{% endif %}
+        </div>
+      </div>
+      {% for it in action_card.items %}
+      <a class="it" href="{% url 'tasks:detail' it.task.code %}">
+        <div class="l1">
+          <span class="c">{{ it.task.code }}</span>
+          <span class="dchip {{ it.badge_cls }}"><span class="ms">{{ it.icon }}</span>{{ it.badge }}</span>
+        </div>
+        <div class="t">{{ it.task.content }}</div>
+      </a>
+      {% empty %}
+      <div class="dempty">{{ action_card.empty }}</div>
+      {% endfor %}
+      {% if action_card.count %}
+      <a class="dmore" href="{{ action_card.url }}">Xem tất cả ({{ action_card.count }})</a>
+      {% endif %}
+    </section>
+
+    <section class="dcard dlist">
+      <div class="dcard-h">
+        <div>
+          <h2>Đến mốc kiểm tra</h2>
+          <div class="s">Mốc 75% · 90% thời gian</div>
+        </div>
+      </div>
+      {% for m in milestones %}
+      <a class="it" href="{% url 'tasks:detail' m.task.code %}">
+        <div class="l1">
+          <span class="c">{{ m.task.code }}</span>
+          <span class="dchip {% if m.level == '90' %}m90{% else %}m75{% endif %}">{{ m.label }}</span>
+          {% if m.at_risk %}
+          <span class="dchip red"><span class="ms">warning</span>Nguy cơ chậm</span>
+          {% elif m.on_track %}
+          <span class="dchip ok"><span class="ms">check</span>Đúng tiến độ</span>
+          {% else %}
+          <span class="dchip">Tiến độ {{ m.progress }}%</span>
+          {% endif %}
+        </div>
+        <div class="t">{{ m.task.content }}</div>
+      </a>
+      {% empty %}
+      <div class="dempty">Không có việc nào</div>
+      {% endfor %}
+      {% if milestones_total %}
+      <a class="dmore" href="{{ milestones_url }}">Xem tất cả ({{ milestones_total }})</a>
+      {% endif %}
+    </section>
+
+    <section class="dcard dlist">
+      <div class="dcard-h">
+        <div>
+          <h2>Quá hạn lâu nhất</h2>
+          {% if overdue_total %}<div class="s">{{ overdue_total }} việc quá hạn</div>{% endif %}
+        </div>
+      </div>
+      {% for it in overdue_items %}
+      <a class="it" href="{% url 'tasks:detail' it.task.code %}">
+        <div class="l1">
+          <span class="c">{{ it.task.code }}</span>
+          <span class="dchip red">Quá {{ it.days }} ngày</span>
+        </div>
+        <div class="t">{{ it.task.content }}</div>
+      </a>
+      {% empty %}
+      <div class="dempty">Không có việc quá hạn</div>
+      {% endfor %}
+      {% if overdue_total %}
+      <a class="dmore" href="{{ overdue_url }}">Xem tất cả ({{ overdue_total }})</a>
+      {% endif %}
+    </section>
+  </div>
+</div>
+<div class="dtip" id="dashTip"></div>
+
+{{ chart_data|json_script:"dashData" }}
+<script>
+  (function () {
+    var raw = document.getElementById("dashData");
+    if (!raw) return;
+    var DATA = JSON.parse(raw.textContent);
+    var NS = "http://www.w3.org/2000/svg";
+    var COLORS = {
+      dok: "#00b894", dlate: "#f47230", ook: "#257de0", olate: "#ec4647",
+      grid: "#e9ebee", axis: "#c4c7c5", ink: "#1f1f1f", ink2: "#444746", muted: "#5f6368",
+    };
+    var G = [
+      { key: "dok", name: "Hoàn thành đúng hạn", short: "Đúng hạn", color: COLORS.dok },
+      { key: "dlate", name: "Hoàn thành quá hạn", short: "Quá hạn", color: COLORS.dlate },
+      { key: "ook", name: "Đang làm, trong hạn", short: "Trong hạn", color: COLORS.ook },
+      { key: "olate", name: "Đang làm, quá hạn", short: "Quá hạn", color: COLORS.olate },
+    ];
+    var STATES = [
+      { key: "done", name: "Hoàn thành", color: "#00b894" },
+      { key: "pending_approval", name: "Chờ duyệt", color: "#f9ab00" },
+      { key: "in_progress", name: "Đang thực hiện", color: "#257de0" },
+      { key: "assigned", name: "Mới giao", color: "#93c5fd" },
+    ];
+    function el(name, attrs, parent) {
+      var e = document.createElementNS(NS, name);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(e);
+      return e;
+    }
+    function txt(parent, s, attrs) { var t = el("text", attrs, parent); t.textContent = s; return t; }
+    function h(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function deptTot(d) { return d.assigned + d.in_progress + d.pending_approval + d.done; }
+    function deptRows(d) { return STATES.slice().reverse().map(function (s) { return { name: s.name, value: d[s.key], color: s.color }; }); }
+
+    var tip = document.getElementById("dashTip");
+    function showTip(title, rows, x, y, foot) {
+      tip.textContent = "";
+      tip.appendChild(h("div", "tt", title));
+      rows.forEach(function (r) {
+        var row = h("div", "trw"), k = h("i");
+        k.style.background = r.color;
+        row.append(k, h("b", null, r.value), h("span", null, r.name));
+        tip.appendChild(row);
+      });
+      if (foot) tip.appendChild(h("div", "ft", foot));
+      tip.style.display = "block";
+      var w = tip.offsetWidth, hh = tip.offsetHeight, left = x + 16;
+      if (left + w > window.innerWidth - 8) left = x - w - 16;
+      tip.style.left = left + window.scrollX + "px";
+      tip.style.top = Math.max(8, y - hh - 12) + window.scrollY + "px";
+    }
+    function hideTip() { tip.style.display = "none"; }
+    function hover(node, title, rows, foot) {
+      node.addEventListener("pointermove", function (e) { showTip(title, rows, e.clientX, e.clientY, foot); });
+      node.addEventListener("pointerleave", hideTip);
+      node.addEventListener("focus", function () {
+        var b = node.getBoundingClientRect();
+        showTip(title, rows, b.left + b.width / 2, b.top + b.height / 2, foot);
+      });
+      node.addEventListener("blur", hideTip);
+    }
+
+    // ---------- 4 thẻ chỉ số ----------
+    var kpis = document.getElementById("dashKpis");
+    DATA.kpis.forEach(function (k) {
+      var a = h("a", "dcard dkpi");
+      a.href = k.url || "#";
+      a.style.setProperty("--kpi-c", k.color);
+      a.style.setProperty("--kpi-bg", k.bg || "#e8f0fe");
+
+      var ico = h("span", "ico");
+      ico.appendChild(h("span", "ms", k.icon));
+
+      var body = h("div", "dkpi-body");
+      var top = h("div", "dkpi-top");
+      top.append(h("span", "lbl", k.label), h("span", "ms arr", "chevron_right"));
+
+      var numRow = h("div", "num-row");
+      numRow.appendChild(h("span", "v" + (k.alert ? " is-alert" : ""), k.value));
+      if (k.unit) numRow.appendChild(h("span", "unit", k.unit));
+      if (k.delta) {
+        var d = h("span", "ddelta " + k.delta[0]);
+        d.append(h("span", "ms", k.delta[1]), document.createTextNode(k.delta[2]));
+        numRow.appendChild(d);
+      }
+
+      var sum = h("div", "sum");
+      (k.summary || []).forEach(function (item, idx) {
+        if (idx) sum.appendChild(h("span", "dot", "·"));
+        sum.appendChild(h("span", "st st-" + (item.tone || "muted"), item.text));
+      });
+
+      body.append(top, numRow, sum);
+      a.append(ico, body);
+      kpis.appendChild(a);
+    });
+
+    // ---------- Biểu đồ tròn 4 nhóm ----------
+    (function () {
+      var T = DATA.totals, all = DATA.all_total;
+      var S = 186, R = 84, r = 58, cx = S / 2, cy = S / 2;
+      var svg = el("svg", { width: S, height: S, viewBox: "0 0 " + S + " " + S, role: "img", "aria-label": "Biểu đồ tròn kết quả thực hiện" });
+      if (!all) {
+        el("circle", { cx: cx, cy: cy, r: (R + r) / 2, fill: "none", stroke: "#e9eef6", "stroke-width": R - r }, svg);
+      } else {
+        var nonZero = G.filter(function (g) { return T[g.key] > 0; });
+        if (nonZero.length === 1) {
+          var only = nonZero[0];
+          var ring = el("circle", { cx: cx, cy: cy, r: (R + r) / 2, fill: "none", stroke: only.color, "stroke-width": R - r, class: "dhit", tabindex: 0 }, svg);
+          hover(ring, only.name, [{ name: "100% nhiệm vụ trong kỳ", value: T[only.key], color: only.color }]);
+          ring.addEventListener("click", function () { window.location.href = DATA.outcome_urls[only.key]; });
+        } else {
+          var gap = 0.025, a0 = -Math.PI / 2;
+          function pt(rad, a) { return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; }
+          nonZero.forEach(function (g) {
+            var v = T[g.key], span = 2 * Math.PI * v / all, a1 = a0 + span;
+            var gPad = Math.min(gap, span / 4), s0 = a0 + gPad, s1 = a1 - gPad;
+            var big = (s1 - s0) > Math.PI ? 1 : 0, am = (a0 + a1) / 2;
+            var p = el("path", {
+              d: "M" + pt(R, s0) + " A" + R + "," + R + " 0 " + big + " 1 " + pt(R, s1) +
+                " L" + pt(r, s1) + " A" + r + "," + r + " 0 " + big + " 0 " + pt(r, s0) + " Z",
+              fill: g.color, class: "dhit", tabindex: 0,
+            }, svg);
+            p.addEventListener("pointerenter", function () { p.setAttribute("transform", "translate(" + Math.cos(am) * 4 + "," + Math.sin(am) * 4 + ")"); });
+            p.addEventListener("pointerleave", function () { p.removeAttribute("transform"); });
+            p.addEventListener("click", function () { window.location.href = DATA.outcome_urls[g.key]; });
+            hover(p, g.name, [{ name: Math.round(v / all * 100) + "% nhiệm vụ trong kỳ", value: v, color: g.color }]);
+            a0 = a1;
+          });
+        }
+      }
+      txt(svg, all, { x: cx, y: cy + 6, "text-anchor": "middle", "font-size": 30, "font-weight": 500, fill: COLORS.ink });
+      txt(svg, "nhiệm vụ", { x: cx, y: cy + 25, "text-anchor": "middle", "font-size": 12, fill: COLORS.muted });
+      document.getElementById("dashDonut").appendChild(svg);
+
+      var box = document.getElementById("dashGroups");
+      [["Đã hoàn thành", [G[0], G[1]]], ["Đang thực hiện", [G[2], G[3]]]].forEach(function (pair) {
+        var grp = h("div", "dgrp"), gt = h("div", "gt");
+        gt.append(h("span", null, pair[0]), h("b", null, T[pair[1][0].key] + T[pair[1][1].key]));
+        grp.appendChild(gt);
+        pair[1].forEach(function (g) {
+          var a = h("a");
+          a.href = DATA.outcome_urls[g.key];
+          var i = h("i");
+          i.style.background = g.color;
+          a.append(i, h("span", null, g.short), h("b", null, T[g.key]));
+          grp.appendChild(a);
+        });
+        box.appendChild(grp);
+      });
+    })();
+
+    // ---------- Chú thích trạng thái cho biểu đồ cột Đơn vị ----------
+    (function () {
+      var lg = document.getElementById("dashColLegend");
+      if (!lg) return;
+      STATES.slice().reverse().forEach(function (s) {
+        var sp = h("span"), i = h("i");
+        i.style.background = s.color;
+        sp.append(i, document.createTextNode(s.name));
+        lg.appendChild(sp);
+      });
+    })();
+
+    function niceScale(maxVal) {
+      var m = Math.max(maxVal, 4);
+      var step = Math.ceil(m / 4);
+      if (step > 5) step = Math.ceil(step / 5) * 5;
+      else if (step > 2) step = Math.ceil(step / 2) * 2;
+      return { yMax: step * 4, ticks: [0, step, step * 2, step * 3, step * 4] };
+    }
+
+    // ---------- Cột xếp chồng trạng thái xử lý theo đơn vị ----------
+    function drawCols() {
+      var box = document.getElementById("dashCols");
+      if (!box) return;
+      box.textContent = "";
+      var depts = DATA.depts || [];
+      if (!depts.length) { box.appendChild(h("div", "dempty", "Chưa có dữ liệu")); return; }
+      var W = Math.max(box.clientWidth || 500, 320), H = 310, m = { l: 28, r: 4, t: 22, b: 28 };
+      var iw = W - m.l - m.r, ih = H - m.t - m.b;
+      var maxTot = Math.max.apply(null, depts.map(deptTot));
+      var sc = niceScale(maxTot), slot = iw / depts.length, bw = Math.min(28, slot * 0.56);
+      var y = function (v) { return m.t + ih - ih * v / sc.yMax; };
+      var svg = el("svg", { width: W, height: H, role: "img", "aria-label": "Biểu đồ cột trạng thái nhiệm vụ theo đơn vị" });
+      sc.ticks.forEach(function (t) {
+        el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t ? COLORS.grid : COLORS.axis }, svg);
+        txt(svg, t, { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", "font-size": 11, fill: COLORS.muted });
+      });
+      depts.forEach(function (d, i) {
+        var cx = m.l + slot * (i + 0.5), x0 = cx - bw / 2, base = 0, total = deptTot(d);
+        var g = el("g", { class: "dhit", tabindex: 0 }, svg);
+        var bg = el("rect", { x: m.l + slot * i, y: m.t, width: slot, height: ih, fill: "transparent", rx: 8 }, g);
+        var segs = STATES.filter(function (s) { return d[s.key] > 0; });
+        segs.forEach(function (s, k) {
+          var v = d[s.key], top = y(base + v), hgt = Math.max(2, y(base) - top - (k ? 2 : 0)), rr = Math.min(6, hgt, bw / 2);
+          if (k === segs.length - 1) {
+            el("path", {
+              d: "M" + x0 + "," + (top + hgt) + " V" + (top + rr) + " Q" + x0 + "," + top + " " + (x0 + rr) + "," + top +
+                " H" + (x0 + bw - rr) + " Q" + (x0 + bw) + "," + top + " " + (x0 + bw) + "," + (top + rr) + " V" + (top + hgt) + " Z",
+              fill: s.color,
+            }, g);
+          } else {
+            el("rect", { x: x0, y: top, width: bw, height: hgt, fill: s.color }, g);
+          }
+          base += v;
+        });
+        if (total) {
+          txt(g, total, { x: cx, y: y(total) - 7, "text-anchor": "middle", "font-size": 12, "font-weight": 500, fill: COLORS.ink2 });
+        }
+        txt(svg, d.code, { x: cx, y: H - 8, "text-anchor": "middle", "font-size": 11, fill: COLORS.muted });
+        g.addEventListener("pointerenter", function () { bg.setAttribute("fill", "rgba(11,87,208,.06)"); });
+        g.addEventListener("pointerleave", function () { bg.setAttribute("fill", "transparent"); });
+        g.addEventListener("click", function () { window.location.href = d.url; });
+        var foot = d.overdue ? d.overdue + " quá hạn" : (total ? "Không quá hạn" : "Chưa có việc");
+        hover(g, d.code + " · " + total + " nhiệm vụ", deptRows(d), foot);
+      });
+      box.appendChild(svg);
+    }
+
+    // ---------- Ô phải hàng 2: Phân loại công việc + chuyển nhanh sang bảng gọn theo Lãnh đạo ----------
+    (function () {
+      var catBox = document.getElementById("dashCategories");
+      var cats = DATA.categories || [];
+      var palette = ["#0b57d0", "#6a4ce2", "#00897b", "#e37400", "#5f6368"];
+      if (!cats.length) {
+        catBox.appendChild(h("div", "dempty", "Chưa có dữ liệu"));
+      } else {
+        var maxC = Math.max.apply(null, cats.map(function (c) { return c.count; })) || 1;
+        cats.forEach(function (c, idx) {
+          var a = h("a", "catrow");
+          a.href = c.url;
+          var top = h("div", "cat-top");
+          top.append(h("span", "cat-code", c.code), h("span", "cat-name", c.name));
+          var meta = h("span", "cat-meta", c.count + " (" + c.pct + "%)");
+          top.appendChild(meta);
+          var track = h("div", "cat-bar"), fill = h("i");
+          fill.style.width = Math.max(4, Math.round(c.count / maxC * 100)) + "%";
+          fill.style.background = palette[idx % palette.length];
+          track.appendChild(fill);
+          a.append(top, track);
+          catBox.appendChild(a);
+          hover(a, c.code + " – " + c.name, [
+            { name: "Đang mở", value: c.open, color: "#257de0" },
+            { name: "Đã hoàn thành", value: c.done, color: "#00b894" },
+            { name: "Đang quá hạn", value: c.overdue, color: "#ec4647" },
+          ], c.pct + "% trong kỳ");
+        });
+      }
+
+      var ldBox = document.getElementById("dashLeaders");
+      var leaders = DATA.leaders || [];
+      if (!leaders.length) {
+        ldBox.appendChild(h("div", "dempty", "Chưa có dữ liệu"));
+      } else {
+        var tbl = h("table", "ltable");
+        var thead = h("thead"), hr = h("tr");
+        ["Lãnh đạo", "Đang mở", "Chờ duyệt", "Quá hạn"].forEach(function (lbl, idx) {
+          hr.appendChild(h("th", idx ? "num" : "", lbl));
+        });
+        thead.appendChild(hr);
+        tbl.appendChild(thead);
+        var tbody = h("tbody");
+        leaders.forEach(function (d) {
+          var tr = h("tr");
+          var tdName = h("td"), aName = h("a", "lname", d.name);
+          aName.href = d.url;
+          tdName.appendChild(aName);
+          var tdOpen = h("td", "num"), aOpen = h("a", "", d.open);
+          aOpen.href = d.url;
+          tdOpen.appendChild(aOpen);
+          var tdPend = h("td", "num"), aPend = h("a", d.pending ? "lpend" : "lzero", d.pending);
+          aPend.href = d.pending_url;
+          tdPend.appendChild(aPend);
+          var tdOver = h("td", "num"), aOver = h("a", d.overdue ? "lover" : "lzero", d.overdue);
+          aOver.href = d.overdue_url;
+          tdOver.appendChild(aOver);
+          tr.append(tdName, tdOpen, tdPend, tdOver);
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        ldBox.appendChild(tbl);
+      }
+
+      var title = document.getElementById("dashRightTitle");
+      document.querySelectorAll(".dswitch button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var isCat = btn.getAttribute("data-panel") === "cat";
+          document.querySelectorAll(".dswitch button").forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          catBox.hidden = !isCat;
+          ldBox.hidden = isCat;
+          title.textContent = isCat ? "Theo phân loại" : "Theo lãnh đạo";
+        });
+      });
+    })();
+
+    // ---------- Biểu đồ vùng: giao mới và hoàn thành ----------
+    function drawArea() {
+      var box = document.getElementById("dashArea");
+      if (!box) return;
+      box.textContent = "";
+      var months = DATA.months || [], flow = DATA.flow || [];
+      if (months.length < 2) return;
+      var W = Math.max(box.clientWidth || 500, 320), H = 235, m = { l: 28, r: 96, t: 12, b: 26 };
+      var iw = W - m.l - m.r, ih = H - m.t - m.b;
+      var maxV = 0;
+      flow.forEach(function (s) { s.values.forEach(function (v) { if (v > maxV) maxV = v; }); });
+      var sc = niceScale(maxV), last = months.length - 1;
+      var x = function (i) { return m.l + iw * i / last; };
+      var y = function (v) { return m.t + ih - ih * v / sc.yMax; };
+      var svg = el("svg", { width: W, height: H, role: "img", "aria-label": "Biểu đồ số việc giao mới và hoàn thành theo tháng" });
+      var defs = el("defs", {}, svg);
+      sc.ticks.forEach(function (t) {
+        el("line", { x1: m.l, x2: m.l + iw, y1: y(t), y2: y(t), stroke: t ? COLORS.grid : COLORS.axis }, svg);
+        txt(svg, t, { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", "font-size": 11, fill: COLORS.muted });
+      });
+      months.forEach(function (mo, i) {
+        txt(svg, "Tháng " + mo.slice(1), { x: x(i), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: COLORS.muted });
+      });
+      function curve(vals) {
+        var p = vals.map(function (v, i) { return [x(i), y(v)]; }), d = "M" + p[0];
+        for (var i = 0; i < p.length - 1; i++) {
+          var p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+          var cy1 = Math.min(y(0), Math.max(m.t, p1[1] + (p2[1] - p0[1]) / 6));
+          var cy2 = Math.min(y(0), Math.max(m.t, p2[1] - (p3[1] - p1[1]) / 6));
+          d += " C" + (p1[0] + (p2[0] - p0[0]) / 6) + "," + cy1 + " " + (p2[0] - (p3[0] - p1[0]) / 6) + "," + cy2 + " " + p2;
+        }
+        return d;
+      }
+      flow.forEach(function (s, k) {
+        var g = el("linearGradient", { id: "dag" + k, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+        el("stop", { offset: "0%", "stop-color": s.color, "stop-opacity": 0.14 }, g);
+        el("stop", { offset: "100%", "stop-color": s.color, "stop-opacity": 0 }, g);
+        el("path", { d: curve(s.values) + " L" + x(last) + "," + y(0) + " L" + x(0) + "," + y(0) + " Z", fill: "url(#dag" + k + ")" }, svg);
+      });
+      flow.forEach(function (s) {
+        el("path", { d: curve(s.values), fill: "none", stroke: s.color, "stroke-width": 2.5, "stroke-linecap": "round" }, svg);
+      });
+      var labs = flow.map(function (s) { return { s: s, y: y(s.values[last]) }; }).sort(function (a, b) { return a.y - b.y; });
+      if (labs.length >= 2 && labs[1].y - labs[0].y < 18) {
+        var md = (labs[0].y + labs[1].y) / 2;
+        labs[0].ly = md - 9; labs[1].ly = md + 9;
+      }
+      labs.forEach(function (L) {
+        el("circle", { cx: x(last), cy: L.y, r: 4.5, fill: L.s.color, stroke: "#fff", "stroke-width": 2 }, svg);
+        var ly = L.ly == null ? L.y : L.ly;
+        if (L.ly != null) el("line", { x1: x(last) + 6, y1: L.y, x2: x(last) + 12, y2: ly, stroke: COLORS.axis }, svg);
+        txt(svg, L.s.name + " " + L.s.values[last], { x: x(last) + 14, y: ly + 4, "font-size": 12, fill: COLORS.ink2 });
+      });
+      var cross = el("line", { y1: m.t, y2: m.t + ih, stroke: COLORS.axis, visibility: "hidden" }, svg);
+      var dots = flow.map(function (s) { return el("circle", { r: 4.5, fill: s.color, stroke: "#fff", "stroke-width": 2, visibility: "hidden" }, svg); });
+      var hit = el("rect", { x: m.l - 14, y: m.t, width: iw + 28, height: ih, fill: "transparent", tabindex: 0, class: "dhit" }, svg);
+      function at(i, cx, cy) {
+        cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+        flow.forEach(function (s, k) { dots[k].setAttribute("cx", x(i)); dots[k].setAttribute("cy", y(s.values[i])); dots[k].setAttribute("visibility", "visible"); });
+        showTip("Tháng " + months[i].slice(1), flow.map(function (s) { return { name: s.name, value: s.values[i], color: s.color }; }), cx, cy);
+      }
+      function off() { cross.setAttribute("visibility", "hidden"); dots.forEach(function (d) { d.setAttribute("visibility", "hidden"); }); hideTip(); }
+      hit.addEventListener("pointermove", function (e) {
+        var rect = svg.getBoundingClientRect();
+        var i = Math.max(0, Math.min(last, Math.round((e.clientX - rect.left - m.l) / iw * last)));
+        at(i, rect.left + x(i), e.clientY);
+      });
+      hit.addEventListener("pointerleave", off);
+      hit.addEventListener("blur", off);
+      box.appendChild(svg);
+    }
+
+    function redraw() { drawCols(); drawArea(); }
+    redraw();
+    window.addEventListener("resize", redraw);
+  })();
+</script>
+{% endblock %}

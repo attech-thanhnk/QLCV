@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="icon-btn" href="{{ back|default:'/' }}" aria-label="Quay lại" title="Quay lại"><span class="ms">arrow_back</span></a>
+  <h1>{{ title }}</h1>
+</div>
+<div class="page-body" style="max-width: 860px">
+  {% if task %}<div class="panel panel-soft p-3 mb-4 pre-line">{{ task.content|truncatechars:300 }}</div>{% endif %}
+  {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for field in form %}{% include "tasks/_field.html" %}{% endfor %}
+    <div class="d-flex gap-2 justify-content-end pt-2">
+      <a class="btn btn-text" href="{{ back|default:'/' }}">Hủy</a>
+      <button class="btn btn-primary">{{ submit }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

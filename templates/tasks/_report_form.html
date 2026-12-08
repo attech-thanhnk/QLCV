@@ -1,0 +1,21 @@
+<form method="post" action="{% url 'tasks:report' task.code %}" enctype="multipart/form-data"
+      {% if modal %}hx-post="{% url 'tasks:report' task.code %}" hx-target="#appModalContent" hx-encoding="multipart/form-data"{% endif %}>
+  {% csrf_token %}
+  <div class="modal-header">
+    <h5 class="modal-title"><span class="ms">edit_note</span> Báo cáo tiến độ – {{ task.code }}</h5>
+    {% if modal %}<button type="button" class="btn-close" data-bs-dismiss="modal"></button>{% endif %}
+  </div>
+  <div class="modal-body">
+    <div class="small text-body-secondary mb-3 pre-line">{{ task.content|truncatechars:300 }}</div>
+    {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+    {% for field in form %}{% include "tasks/_field.html" %}{% endfor %}
+    {% if form.request_completion %}
+      <div class="form-text mb-2">Tích "Đề nghị hoàn thành" để chuyển nhiệm vụ sang chờ lãnh đạo duyệt; % hoàn thành sẽ được ghi là 100%.</div>
+    {% endif %}
+  </div>
+  <div class="modal-footer">
+    {% if modal %}<button type="button" class="btn btn-text" data-bs-dismiss="modal">Đóng</button>
+    {% else %}<a class="btn btn-text" href="{% url 'tasks:detail' task.code %}">Quay lại</a>{% endif %}
+    <button class="btn btn-primary"><span class="ms">send</span> Gửi báo cáo</button>
+  </div>
+</form>

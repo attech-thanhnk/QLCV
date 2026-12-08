@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load task_tags %}
+{% block title %}{{ tab_label }}{% endblock %}
+{% block content %}
+<div class="bar">
+  <h1 class="bar-title">{{ tab_label }}</h1>
+  {% if q %}
+  <a class="chip" href="{{ clear_search_url }}" title="Bỏ tìm kiếm">“{{ q }}” <span class="ms">close</span></a>
+  {% endif %}
+  <span class="bar-count">{{ total }} nhiệm vụ</span>
+  {% if tab != "draft" %}
+  <span class="seg" role="group" aria-label="Kiểu nhìn">
+    <a href="{{ view_urls.list }}" class="{% if view == 'list' %}on{% endif %}"><span class="ms">view_list</span> Danh sách</a>
+    <a href="{{ view_urls.board }}" class="{% if view == 'board' %}on{% endif %}"><span class="ms">view_kanban</span> Bảng</a>
+  </span>
+  {% endif %}
+</div>
+
+<div class="filters">
+  {% for c in chips %}
+  {# Nút bấm và menu phải cùng cấp trong .dropdown thì Bootstrap mới mở được menu #}
+  <div class="dropdown fchip{% if c.active %} on{% endif %}">
+    <button type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ c.label }}{% if not c.active %} <span class="ms">arrow_drop_down</span>{% endif %}</button>
+    {% if c.active %}<a href="{{ c.clear_url }}" title="Bỏ lọc {{ c.title|lower }}"><span class="ms">close</span></a>{% endif %}
+    <div class="dropdown-menu fchip-menu">
+      <a class="dropdown-item{% if not c.active %} sel{% endif %}" href="{{ c.clear_url }}"><span class="ms">{% if not c.active %}check{% endif %}</span> Tất cả</a>
+      {% for label, url, selected in c.options %}
+      <a class="dropdown-item{% if selected %} sel{% endif %}" href="{{ url }}"><span class="ms">{% if selected %}check{% endif %}</span> {{ label }}</a>
+      {% empty %}
+      <span class="dropdown-item-text text-body-secondary small">Chưa có dữ liệu</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% for c in extra_chips %}
+  <span class="fchip on"><button type="button" onclick="event.stopPropagation(); document.getElementById('advToggle').click()">{{ c.label }}</button><a href="{{ c.clear_url }}" title="Bỏ điều kiện này"><span class="ms">close</span></a></span>
+  {% endfor %}
+  {% if clear_filters_url %}<a class="fclear" href="{{ clear_filters_url }}">Xóa bộ lọc</a>{% endif %}
+</div>
+
+{% if view == "board" %}
+<div class="board">
+  {% for col in columns %}
+  <section class="board-col">
+    <h2><span class="dot" style="background: {{ col.color }}"></span> {{ col.title }} <span class="n">{% if col.note %}{{ col.note }}{% else %}{{ col.count }}{% endif %}</span></h2>
+    {% for t in col.tasks %}
+    <a class="tcard" href="{% url 'tasks:detail' t.code %}">
+      <div class="tcard-top">
+        <span class="code">{{ t.code }}</span>
+        {% if t.priority != "normal" %}<span class="tag tag-urgent">{{ t.get_priority_display }}</span>{% endif %}
+        {{ t|unit_role_badge:user_dept_ids }}
+        <span class="unit">{% if t.assignee %}{{ t.assignee.full_name }}{% else %}{{ t.lead_department.code }}{% endif %}</span>
+      </div>
+      <div class="tcard-text clamp-3">{{ t.content }}</div>
+      <div class="tcard-foot">
+        {% if t.state == "done" %}
+          <span>Xong {{ t.completed_on|date:"d/m" }}</span>{% if t.deadline %}<span>·</span>{{ t|days_cell }}{% endif %}
+        {% elif t.state == "pending_approval" %}
+          <span>Đề nghị HT {{ t.completion_requested_on|date:"d/m" }}</span>
+        {% elif t.deadline %}
+          <span>{{ t.deadline|date:"d/m" }}</span><span>·</span>{{ t|days_cell }}
+        {% else %}
+          <span>Thường xuyên</span>
+        {% endif %}
+        {% if t.category %}<span class="tag ms-auto">{{ t.category.code }}</span>{% endif %}
+      </div>
+      {% if t.state != "done" %}
+      <div class="tcard-prog"><span class="progress-thin"><span style="width: {{ t.progress }}%"></span></span><span>{{ t.progress }}%</span></div>
+      {% endif %}
+    </a>
+    {% empty %}
+    <div class="board-empty">Không có</div>
+    {% endfor %}
+    {% if col.hidden %}<div class="board-more">Còn {{ col.hidden }} nhiệm vụ nữa, chuyển sang Danh sách để xem hết</div>{% endif %}
+    {% if col.more_url %}<a class="board-more" href="{% url 'tasks:list' %}{{ col.more_url }}">Xem tất cả đã hoàn thành</a>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="table-wrap">
+  <table class="table data-table">
+    <thead>
+      <tr>
+        <th class="w-code">Mã CV</th>
+        <th>Nội dung công việc</th>
+        <th class="w-date">Hạn xử lý</th>
+        <th class="w-state">Trạng thái</th>
+        <th>Kết quả gần nhất</th>
+        <th class="w-act"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td>
+          <a class="code" href="{% url 'tasks:detail' t.code %}">{{ t.code }}</a>
+          <div class="muted mt-1">{% if t.assignee %}{{ t.assignee.full_name }}{% else %}{{ t.lead_department.code }}{% endif %}</div>
+          <div class="d-flex flex-wrap gap-1 mt-1">
+            {{ t|unit_role_badge:user_dept_ids }}
+            {% if t.category %}<span class="tag">{{ t.category.code }}</span>{% endif %}
+            {% if t.priority != "normal" %}<span class="tag tag-urgent">{{ t.get_priority_display }}</span>{% endif %}
+          </div>
+        </td>
+        <td>
+          <a href="{% url 'tasks:detail' t.code %}" class="clamp-3 pre-line content-cell">{{ t.content }}</a>
+          {% if t.doc_number %}<div class="muted mt-1">{{ t.doc_number }}{% if t.doc_date %} · {{ t.doc_date|vn_date }}{% endif %}</div>{% endif %}
+        </td>
+        <td class="text-nowrap">
+          {{ t.deadline|vn_date }}
+          <div class="mt-1">{% if t.deadline %}{{ t|days_cell }}{% else %}<span class="due due-ok">Thường xuyên</span>{% endif %}</div>
+        </td>
+        <td>
+          {{ t|state_badge }}
+          {% if t.state == 'in_progress' or t.state == 'assigned' %}
+          <div class="progress-thin" title="{{ t.progress }}%"><span style="width: {{ t.progress }}%"></span></div>
+          {% endif %}
+        </td>
+        <td><div class="clamp-3 pre-line result-cell">{{ t.latest_result|default:"" }}</div></td>
+        <td class="text-end">
+          <div class="d-inline-flex gap-1 align-items-center">
+            {% if t|can_accept:user %}
+            <form method="post" action="{% url 'tasks:action' t.code 'accept' %}" class="m-0">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-sm btn-primary text-nowrap"><span class="ms">check_circle</span> Tiếp nhận</button>
+            </form>
+            {% endif %}
+            {% if t|can_report:user %}
+            <button class="btn btn-sm btn-light text-nowrap"
+                    hx-get="{% url 'tasks:report' t.code %}" hx-target="#appModalContent"
+                    data-bs-toggle="modal" data-bs-target="#appModal">
+              <span class="ms">edit_note</span> Báo cáo
+            </button>
+            {% elif t|can_approve:user %}
+            <a class="btn btn-sm btn-primary text-nowrap" href="{% url 'tasks:detail' t.code %}">
+              <span class="ms">verified</span> Xem &amp; duyệt
+            </a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty"><span class="ms">inbox</span>{% if q or clear_filters_url %}Không có nhiệm vụ phù hợp với bộ lọc.{% else %}Không có nhiệm vụ nào.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
